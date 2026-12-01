@@ -15,6 +15,7 @@ export function solveMKR(h) {
     const b = Conditions.end
 
     const n = Math.round((b - a) / h)
+    h = (b - a) / n
     const X = []
 
     for (let i = 0; i <= n; i++){

@@ -60,7 +60,7 @@ function getMethod() {
 }
 
 // --- Отрисовка графика ---
-function drawChart(X, Y, methodName) {
+function drawChart(X, Y, methodName, analyticalPoints) {
     if (chartInstance) {
         chartInstance.destroy();
     }
@@ -73,10 +73,9 @@ function drawChart(X, Y, methodName) {
     chartInstance = new Chart(ctx, {
         type: 'line',
         data: {
-            labels: X.map(x => x.toFixed(3)), // Ось X — координаты узлов
             datasets: [{
                 label: `y(x) — ${methodName.toUpperCase()}`,
-                data: Y,
+                data: X.map((x, i) => ({ x, y: Y[i] })),
                 borderColor: lineColor,
                 backgroundColor: bgColor,
                 borderWidth: 2,
@@ -84,8 +83,18 @@ function drawChart(X, Y, methodName) {
                 pointBackgroundColor: '#fff',
                 pointBorderColor: lineColor,
                 pointBorderWidth: 2,
-                tension: 0.3,
-                fill: true,
+                tension: 0,
+                fill: false,
+            }, {
+                label: 'Аналитическое решение',
+                data: analyticalPoints,
+                borderColor: '#15803d',
+                borderWidth: 3,
+                borderDash: [7, 4],
+                pointRadius: 0,
+                pointHitRadius: 5,
+                tension: 0,
+                fill: false,
             }]
         },
         options: {
@@ -96,12 +105,13 @@ function drawChart(X, Y, methodName) {
                 tooltip: {
                     callbacks: {
                         // В тултипе показываем точные значения
-                        label: (ctx) => `y = ${ctx.parsed.y.toFixed(4)}`,
+                        label: (ctx) => `${ctx.dataset.label}: x = ${ctx.parsed.x.toFixed(6)}, y = ${ctx.parsed.y.toFixed(9)}`,
                     }
                 }
             },
             scales: {
                 x: {
+                    type: 'linear',
                     title: { display: true, text: 'x' },
                     grid: { color: 'rgba(0,0,0,0.05)' }
                 },
@@ -117,6 +127,32 @@ function drawChart(X, Y, methodName) {
     answerContainer.style.display = 'flex';
 }
 
+function showComparison(data, methodName) {
+    const formulas = document.getElementById('analytical-formulas');
+    formulas.replaceChildren();
+    for (const formula of data.analytical.formulas) {
+        const element = document.createElement('div');
+        element.className = 'analytical-formula';
+        katex.render(formula, element, { displayMode: true, throwOnError: true, trust: false });
+        formulas.append(element);
+    }
+    const rows = document.createDocumentFragment();
+    data.X.forEach((x, i) => {
+        const row = document.createElement('tr');
+        const values = [x.toFixed(6), data.Y[i].toFixed(9),
+            data.analytical.valuesAtNodes[i].toFixed(9), data.errors.absolute[i].toExponential(3)];
+        for (const value of values) {
+            const cell = document.createElement('td');
+            cell.textContent = value;
+            row.append(cell);
+        }
+        rows.append(row);
+    });
+    document.getElementById('comparison-rows').replaceChildren(rows);
+    document.getElementById('error-summary').textContent =
+        `${methodName.toUpperCase()} · Узлов: ${data.X.length} · Фактический шаг: ${(data.X[1] - data.X[0]).toPrecision(6)} · Максимальная абсолютная ошибка: ${data.errors.maxAbsolute.toExponential(4)}`;
+}
+
 async function solve() {
     if (!getMethod()) return;
 
@@ -127,9 +163,12 @@ async function solve() {
     }
 
     toast.show('Решаем...');
+    solveButton.disabled = true;
+    answerContainer.style.display = 'none';
+    const methodName = Method.method;
 
     const data = {
-        method: Method.method,
+        method: methodName,
         step: h,
     };
 
@@ -148,9 +187,10 @@ async function solve() {
             return;
         }
 
-        if (result && result.data && result.data.X && result.data.Y) {
+        if (result?.data?.X && result.data.Y && result.data.analytical && result.data.errors) {
+            showComparison(result.data, methodName);
+            drawChart(result.data.X, result.data.Y, methodName, result.data.analytical.points);
             toast.show('Успешно!');
-            drawChart(result.data.X, result.data.Y, Method.method);
         } else {
             toast.show('Некорректный ответ от сервера', 'error');
         }
@@ -159,6 +199,8 @@ async function solve() {
     } catch (e) {
         console.error(e);
         toast.show(e.message || 'Ошибка сети', 'error');
+    } finally {
+        solveButton.disabled = false;
     }
 }
 

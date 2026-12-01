@@ -4,6 +4,8 @@ import { fileURLToPath } from 'url'
 import { MethodManager } from './opt/uncor/manager.js'
 import { solveMKR } from './mechanik/sde/dif.js'
 import { solveMKE } from './mechanik/sde/element.js'
+import { solveAnalytical } from './mechanik/sde/analytic.js'
+import { Conditions as SdeConditions } from './mechanik/sde/cond.js'
 import { solveScheme } from './mechanik/compute/scheme.js'
 /**
  * @typedef {{coords:number[], func:string, method:'grad' | 'fast' | 'gauss' | 'fletcher'}} UnConExtrBody
@@ -27,6 +29,10 @@ app.use((req, res, next) => {
 })
 
 app.use(express.static(path.join(__dirname, 'public')))
+app.use('/vendor/katex', express.static(path.join(__dirname, 'node_modules/katex/dist')))
+app.get('/vendor/chart.js', (req, res) => {
+  res.sendFile(path.join(__dirname, 'node_modules/chart.js/dist/chart.umd.js'))
+})
 app.use(express.json())
 
 
@@ -94,8 +100,12 @@ app.get('/mechanick/mkrOrmke', (req, res) => {
   res.sendFile(path.join(views, 'mechanic', 'num_one.html'))
 })
 
-app.post('/api/mechanick/sde', (req, res) => {
-  const {method, step} = req.body
+app.post('/api/mechanick/sde', async (req, res) => {
+  const {method, step} = req.body || {}
+  const interval = SdeConditions.end - SdeConditions.start
+  if (!Number.isFinite(step) || step <= 0 || step > interval || Math.round(interval / step) > 10000) {
+    return res.status(400).json({ error: 'Укажите положительный шаг не больше длины отрезка, до 10000 элементов' })
+  }
 
   try {
     let result
@@ -113,8 +123,10 @@ app.post('/api/mechanick/sde', (req, res) => {
         })
     }
 
+    const analytical = await solveAnalytical(result.X)
+    const absolute = result.Y.map((value, i) => Math.abs(value - analytical.valuesAtNodes[i]))
     res.json({
-      data: result
+      data: { ...result, analytical, errors: { absolute, maxAbsolute: Math.max(...absolute) } }
     })
   }catch(error){
     res.status(500).json({
