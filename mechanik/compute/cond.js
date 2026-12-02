@@ -11,8 +11,8 @@ export const Conditions = {
     // => phi_1(t) = 10 * (t / 10) = t
     phi_1: (t) => 10 * (t / 10),
 
-    // phi_2(t) = 10 * T_bar^2 = 10 * (t/10)^2 = t^2 / 10
-    phi_2: (t) => 10 * Math.pow(t / 10, 2),
+    // phi_2(t) = 10^2 * T_bar^2 = t^2
+    phi_2: (t) => 100 * Math.pow(t / 10, 2),
 
     // psi(x) = (x/L) * exp(-x/L), L = 0.5
     ksi: (x) => {

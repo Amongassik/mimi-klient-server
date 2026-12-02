@@ -6,10 +6,13 @@
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/mechanic/css/mechanic.css"/>
     <link rel="stylesheet" href="/opt/css/uncorextr.css" />
+    <link rel="stylesheet" href="/chart.css" />
+    <link rel="stylesheet" href="/vendor/katex/katex.min.css">
+    <script defer src="/vendor/katex/katex.min.js"></script>
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
     <title>МКР и МКЭ - Задание 2</title>
 </head>
-<body>
+<body class="sde-page">
     
     <header>
         <p class="main-title">Задание 2</p>
@@ -156,6 +159,30 @@
 
             <div id="plot-3d" style="width: 100%; height: 600px; margin-top: 30px;"></div>
         </div>
+        <p id="heat-status" role="status" aria-live="polite"></p>
+        <section id="heat-comparison" class="heat-comparison" hidden>
+            <h2>Сравнение в узлах численной сетки</h2>
+            <label for="time-layer">Временной слой</label>
+            <input id="time-layer" type="range" min="0" max="100" value="100" step="1">
+            <output id="time-layer-value" for="time-layer"></output>
+            <p id="heat-error-summary"></p>
+            <div class="comparison-scroll">
+                <table class="comparison-table">
+                    <thead><tr><th scope="col">t</th><th scope="col">x</th><th scope="col">Численное решение</th><th scope="col">Аналитическое решение</th><th scope="col">Абсолютная ошибка</th></tr></thead>
+                    <tbody id="heat-comparison-rows"></tbody>
+                </table>
+            </div>
+            <h2>Аналитическая формула</h2>
+            <div id="heat-formulas"></div>
+            <p>x — координата, t — время, n — номер собственной функции, μₙ — положительное собственное число,
+                λₙ — скорость затухания. P и Q задают неоднородные границы. Xₙ — собственная функция,
+                zₙ — её временной коэффициент, Nₙ — квадрат нормы, cₙ, pₙ и qₙ — коэффициенты проекций.
+                K — число членов ряда.</p>
+            <p id="heat-series-summary"></p>
+            <p>При t = 0 используется заданное начальное условие u(x, 0) = 2xe⁻²ˣ.
+                Начальные данные не согласованы с условиями Робена в углах области.
+                Погрешность представления начальных данных конечным рядом указана отдельно.</p>
+        </section>
     </div>
 
 </body>

@@ -7,6 +7,7 @@ import { solveMKE } from './mechanik/sde/element.js'
 import { solveAnalytical } from './mechanik/sde/analytic.js'
 import { Conditions as SdeConditions } from './mechanik/sde/cond.js'
 import { solveScheme } from './mechanik/compute/scheme.js'
+import { solveHeatAnalytical } from './mechanik/compute/analytic.js'
 /**
  * @typedef {{coords:number[], func:string, method:'grad' | 'fast' | 'gauss' | 'fletcher'}} UnConExtrBody
  */
@@ -140,14 +141,21 @@ app.get('/mechanick/scheme', (req, res) => {
   res.sendFile(path.join(views, 'mechanic', 'num_two.html'))
 })
 
-app.post('/api/mechanic/scheme', (req, res) => {
-  const {stepX, stepT } = req.body
+app.post('/api/mechanic/scheme', async (req, res) => {
+  const {stepX, stepT } = req.body || {}
+  if (![stepX, stepT].every(v => Number.isInteger(v) && v >= 1 && v <= 2000)
+      || (stepX + 1) * (stepT + 1) > 250000) {
+    return res.status(400).json({ error: 'Укажите целые n и m от 1 до 2000, до 250000 узлов сетки' })
+  }
 
   try {
     let result = solveScheme(stepX,stepT)
+    const analytical = await solveHeatAnalytical(result.x, result.t)
+    const maxByLayer = result.u.map((row, k) =>
+      row.reduce((max, value, i) => Math.max(max, Math.abs(value - analytical.u[k][i])), 0))
 
     res.json({
-      data:result,
+      data: { ...result, analytical, errors: { maxByLayer, maxAbsolute: Math.max(...maxByLayer) } },
     })
 
   }catch(error) {

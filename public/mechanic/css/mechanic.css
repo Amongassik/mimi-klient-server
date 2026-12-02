@@ -651,3 +651,28 @@ input[type="range"]:active::-moz-range-thumb {
     margin: 0 32px 32px;
 }
 
+.heat-comparison {
+    width: 100%;
+    min-width: 0;
+    padding: 24px;
+    background: #fff;
+    border-radius: 14px;
+    line-height: 1.7;
+}
+
+.heat-comparison h2 {
+    margin: 16px 0;
+    color: #1e2a5a;
+    font-size: 20px;
+}
+
+.heat-comparison input[type="range"] {
+    display: block;
+    width: 100%;
+    margin: 16px 0;
+}
+
+.heat-comparison p {
+    margin: 12px 0;
+}
+
