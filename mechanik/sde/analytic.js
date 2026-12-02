@@ -23,7 +23,7 @@ export function solveAnalytical(nodes) {
             clearTimeout(timeout);
             reject(new Error('Не удалось запустить Python. Проверьте .venv или PYTHON_EXECUTABLE.'));
         });
-        child.stdin.on('error', () => {}); // Завершение Python обрабатывается в close.
+        child.stdin.on('error', () => {});
         child.on('close', code => {
             clearTimeout(timeout);
             if (code !== 0) {
